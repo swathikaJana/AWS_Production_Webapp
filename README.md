@@ -23,7 +23,7 @@ The target architecture will use a custom VPC distributed across two Availabilit
 
 ![AWS Architecture](architecture.svg)
 
-
+*Build note: this build uses a single NAT Gateway in public-subnet-a to control cost. A production design would use one per AZ, as the diagram shows.*
 *Note: This is the planned target architecture. The diagram will be updated as AWS resources are implemented and verified.*
 
 ## ☁️ AWS Services
@@ -35,7 +35,7 @@ The target architecture will use a custom VPC distributed across two Availabilit
 | Public Subnets | Host internet-facing resources such as the ALB |
 | Private Subnets | Host application EC2 instances |
 | Internet Gateway | Enables internet connectivity |
-| NAT Gateway | Provides outbound internet access for private instances |
+| NAT Gateway | Provides outbound-only internet access for private instances (single NAT in this build for cost control) |
 | Security Groups | Control network traffic |
 | Amazon S3 | Stores static website files and assets |
 | Application Load Balancer | Distributes incoming application traffic |
@@ -90,6 +90,7 @@ AWS_Production_Webapp/
 │   ├── phase1-local-page.png
 │   ├── phase2-*.png
 │   └── phase3-*.png
+│   └── phase4-*.png
 │
 ├── architecture.svg
 ├── .gitignore
@@ -164,8 +165,8 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 | Public subnet | Private subnet |
 |---|---|
 | ![Public subnet settings](screenshots/phase3-public-subnet-settings.png) | ![Private subnet settings](screenshots/phase3-private-subnet-settings.png) |
-- **Note:** the public subnets are not yet routable to the internet. The Internet Gateway and route tables come in Phase 4.
-
+- **Note:** the public subnets became internet-routable in Phase 4, once the Internet Gateway and route tables were added.
+  
 | Resource | Name | CIDR | Availability Zone |
 |---|---|---|---|
 | VPC | Swathi-Production-VPC | 10.0.0.0/16 | us-east-1 (region) |
@@ -179,7 +180,7 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - Enabled auto-assign public IPv4 on the public subnets only
 - **Verification:** all four subnets show Available, belong to the custom VPC, have non-overlapping CIDRs, and are split across `us-east-1a` and `us-east-1b`
 
-### Phase 4: Internet Gateway, NAT Gateway + Route Tables 🚧
+### Phase 4: Internet Gateway, NAT Gateway + Route Tables ✅
 
 **Internet Gateway attached to the VPC**
 ![Internet Gateway](screenshots/phase4-igw.png)
@@ -191,13 +192,19 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 | ![Public RT routes](screenshots/phase4-public-rt-routes.png) | ![Public RT associations](screenshots/phase4-public-rt-associations.png) |
 
 **NAT Gateway**
-![NAT Gateway](screenshots/phase4-igw.png)
+![NAT Gateway](screenshots/phase4-nat-gateway.png)
 
 **Private route table**
 
 | Routes | Subnet associations |
 |---|---|
 | ![Private RT routes](screenshots/phase4-private-rt-routes.png) | ![Private RT associations](screenshots/phase4-private-rt-associations.png) |
+
+**Outbound connectivity test from a private subnet**
+
+| Private instance (no public IP) | Test output |
+|---|---|
+| ![Private instance](screenshots/phase4-private-instance.png) | ![Outbound test](screenshots/phase4-outbound-test.png) |
 
 | Resource | Name | Configuration |
 |---|---|---|
@@ -207,10 +214,10 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 | Private route table | AWS-Production-Webapp-Private-RT | `10.0.0.0/16 → local`, `0.0.0.0/0 → NAT`; associated with both private subnets |
 
 - Used dedicated route tables instead of editing the main route table
-- Public subnets route to the Internet Gateway, and private subnets route outbound through the NAT Gateway only
+- Public subnets route to the Internet Gateway; private subnets route outbound only through the NAT Gateway
 - **Cost decision:** one NAT Gateway for this build. A production design would use one per AZ, because a single NAT is a single point of failure.
-- **Still to do:** test outbound internet access from a private subnet, then delete the NAT Gateway and release the Elastic IP to stop charges
-
+- **Verification:** launched a test instance in a private subnet with no public IP and connected through Session Manager. `curl https://checkip.amazonaws.com` returned the NAT Gateway's Elastic IP, confirming outbound traffic leaves through the NAT while the instance stays unreachable from the internet.
+- **Cleanup:** terminated the test instance, deleted the NAT Gateway and released the Elastic IP to avoid ongoing charges. The NAT will be recreated in Phase 7.
 *Evidence for later phases will be added as each one is verified.*
 
 ## 💡 Key Learning Outcomes
