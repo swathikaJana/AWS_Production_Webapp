@@ -4,7 +4,7 @@ A hands-on AWS cloud engineering project focused on deploying, securing, and sca
 
 This project uses my personal profile website as the application and progressively builds a production-style AWS infrastructure, covering compute, networking, storage, load balancing, auto scaling, and high availability.
 
-> **Project status:** In Progress 🚧 . **3 of 8 phases completed**
+> **Project status:** In Progress 🚧 . **4 of 8 phases completed**
 
 ## 🎯 Project Objectives
 
@@ -179,27 +179,37 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - Enabled auto-assign public IPv4 on the public subnets only
 - **Verification:** all four subnets show Available, belong to the custom VPC, have non-overlapping CIDRs, and are split across `us-east-1a` and `us-east-1b`
 
-### Phase 4: Internet Gateway, NAT Gateway + Route Tables ✅
+### Phase 4: Internet Gateway, NAT Gateway + Route Tables 🚧
 
 **Internet Gateway attached to the VPC**
 ![Internet Gateway](screenshots/phase4-igw.png)
 
-**Public route table: internet route**
-![Public route table routes](screenshots/phase4-public-rt-routes.png)
+**Public route table**
 
-**Public route table: subnet associations**
-![Public route table associations](screenshots/phase4-public-rt-associations.png)
+| Routes | Subnet associations |
+|---|---|
+| ![Public RT routes](screenshots/phase4-public-rt-routes.png) | ![Public RT associations](screenshots/phase4-public-rt-associations.png) |
+
+**NAT Gateway**
+![NAT Gateway](screenshots/phase4-nat-gateway.png)
+
+**Private route table**
+
+| Routes | Subnet associations |
+|---|---|
+| ![Private RT routes](screenshots/phase4-private-rt-routes.png) | ![Private RT associations](screenshots/phase4-private-rt-associations.png) |
 
 | Resource | Name | Configuration |
 |---|---|---|
-| Internet Gateway | Swathi-IGW | Attached to Swathi-Production-VPC |
-| Route table | AWS-Production-Webapp-Public-RT | `10.0.0.0/16 → local`, `0.0.0.0/0 → Internet Gateway` |
-| Associations | public-subnet-a, public-subnet-b | Explicitly associated with the public route table |
+| Internet Gateway | AWS-Production-Webapp-IGW | Attached to Swathi-Production-VPC |
+| Public route table | AWS-Production-Webapp-Public-RT | `10.0.0.0/16 → local`, `0.0.0.0/0 → IGW`; associated with both public subnets |
+| NAT Gateway | AWS-Production-Webapp-NAT-A | Public NAT in public-subnet-a, with an Elastic IP |
+| Private route table | AWS-Production-Webapp-Private-RT | `10.0.0.0/16 → local`, `0.0.0.0/0 → NAT`; associated with both private subnets |
 
-- Created and attached the Internet Gateway
-- Created a dedicated public route table instead of editing the main route table
-- Associated only the two public subnets, so the private subnets stay without an internet route
-
+- Used dedicated route tables instead of editing the main route table
+- Public subnets route to the Internet Gateway, and private subnets route outbound through the NAT Gateway only
+- **Cost decision:** one NAT Gateway for this build. A production design would use one per AZ, because a single NAT is a single point of failure.
+- **Still to do:** test outbound internet access from a private subnet, then delete the NAT Gateway and release the Elastic IP to stop charges
 
 *Evidence for later phases will be added as each one is verified.*
 
