@@ -202,9 +202,9 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 
 **Outbound connectivity test from a private subnet**
 
-| Private instance (no public IP) | Test output |
-|---|---|
-| ![Private instance](screenshots/phase4-private-instance.png) | ![Outbound test](screenshots/phase4-outbound-test.png) |
+| Test output |
+|---|
+| ![Outbound test](screenshots/phase4-outbound-test.png) |
 
 | Resource | Name | Configuration |
 |---|---|---|
