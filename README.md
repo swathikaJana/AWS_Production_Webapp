@@ -191,7 +191,7 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 | ![Public RT routes](screenshots/phase4-public-rt-routes.png) | ![Public RT associations](screenshots/phase4-public-rt-associations.png) |
 
 **NAT Gateway**
-![NAT Gateway](screenshots/phase4-nat-gateway.png)
+![NAT Gateway](screenshots/phase4-igw.png)
 
 **Private route table**
 
