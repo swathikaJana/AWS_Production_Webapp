@@ -4,7 +4,7 @@ A hands-on AWS cloud engineering project focused on deploying, securing, and sca
 
 This project uses my personal profile website as the application and progressively builds a production-style AWS infrastructure, covering compute, networking, storage, load balancing, auto scaling, and high availability.
 
-> **Project status:** In Progress 🚧 . **4 of 8 phases completed**
+> **Project status:** In Progress 🚧 . **5 of 8 phases completed**
 
 ## 🎯 Project Objectives
 
@@ -218,6 +218,23 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - **Cost decision:** one NAT Gateway for this build. A production design would use one per AZ, because a single NAT is a single point of failure.
 - **Verification:** launched a test instance in a private subnet with no public IP and connected through Session Manager. `curl https://checkip.amazonaws.com` returned the NAT Gateway's Elastic IP, confirming outbound traffic leaves through the NAT while the instance stays unreachable from the internet.
 - **Cleanup:** terminated the test instance, deleted the NAT Gateway and released the Elastic IP to avoid ongoing charges. The NAT will be recreated in Phase 7.
+
+### Phase 5: Security Groups 🚧
+
+| ALB security group | App security group |
+|---|---|
+| ![ALB SG](screenshots/phase5-alb-sg-inbound.png) | ![App SG](screenshots/phase5-app-sg-inbound.png) |
+
+| Security group | Inbound rule | Source |
+|---|---|---|
+| AWS-Production-Webapp-ALB-SG | HTTP 80 | 0.0.0.0/0 (internet) |
+| AWS-Production-Webapp-App-SG | HTTP 80 | ALB security group only |
+
+- Chained the app security group to the ALB security group so instances accept traffic only from the load balancer
+- No SSH rule on any group; instances are managed through Session Manager
+- **Still to verify (Phase 7):** ALB reaches healthy targets, and direct access to an instance is blocked
+
+  
 *Evidence for later phases will be added as each one is verified.*
 
 ## 💡 Key Learning Outcomes
