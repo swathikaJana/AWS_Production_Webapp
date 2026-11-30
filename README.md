@@ -4,7 +4,7 @@ A hands-on AWS cloud engineering project focused on deploying, securing, and sca
 
 This project uses my personal profile website as the application and progressively builds a production-style AWS infrastructure, covering compute, networking, storage, load balancing, auto scaling, and high availability.
 
-> **Project status:** In Progress 🚧 . **5 of 8 phases completed**
+> **Project status:** In Progress 🚧 . ** 6 of 8 phases completed**
 
 ## 🎯 Project Objectives
 
@@ -60,7 +60,7 @@ The target architecture will use a custom VPC distributed across two Availabilit
 | 3 | Custom VPC + Public/Private Subnets | ✅ Completed |
 | 4 | Internet Gateway, NAT Gateway + Route Tables | ✅ Completed |
 | 5 | Security Groups | 🚧 Configured (traffic test in Phase 7) |
-| 6 | S3 Static Website Hosting | ⏳ Planned |
+| 6 | S3 Static Website Hosting |  ✅ Completed |
 | 7 | ALB + Auto Scaling across Two AZs | ⏳ Planned |
 | 8 | Failure Simulation + Recovery Testing | ⏳ Planned |
 
@@ -91,6 +91,8 @@ AWS_Production_Webapp/
 │   ├── phase2-*.png
 │   └── phase3-*.png
 │   └── phase4-*.png
+│   ├── phase5-*.png
+│   └── phase6-*.png
 │
 ├── architecture.svg
 ├── .gitignore
@@ -234,6 +236,35 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - No SSH rule on any group; instances are managed through Session Manager
 - **Still to verify (Phase 7):** ALB reaches healthy targets, and direct access to an instance is blocked
 
+### Phase 6: S3 Static Website Hosting ✅
+
+**Website loading from the S3 endpoint**
+![S3 website](screenshots/phase6-s3-browser.png)
+
+| Files in the bucket | Static website hosting |
+|---|---|
+| ![S3 objects](screenshots/phase6-s3-objects.png) | ![S3 hosting](screenshots/phase6-s3-website-hosting.png) |
+
+**Bucket policy (read-only public access)**
+![Bucket policy](screenshots/phase6-s3-bucket-policy.png)
+
+| Setting | Value |
+|---|---|
+| Bucket | swathi-production-webapp-site-2205 |
+| Region | us-east-1 |
+| Index document | index.html |
+| Files | index.html, styles.css |
+| Public access | Block Public Access disabled for this bucket only |
+| Bucket policy | `s3:GetObject` allowed for everyone, read-only |
+
+- Created an S3 bucket and enabled static website hosting with `index.html` as the index document
+- Uploaded the same `application/` files that run on EC2
+- Disabled Block Public Access on this bucket only, and added a read-only bucket policy, so visitors can read files but can't upload or delete
+- **Verification:** the S3 website endpoint loads the profile page with its styling
+- **Limitation:** S3 website endpoints serve HTTP only. HTTPS would need CloudFront, which is outside this project's scope.
+- **Design note:** S3 hosts static content cheaply with no servers to manage. The EC2 and Auto Scaling setup in the next phase is the better fit for dynamic content, so the two show different hosting patterns.
+
+Live endpoint (temporary, removed after the project): http://swathi-production-webapp-site-2205.s3-website-us-east-1.amazonaws.com
   
 *Evidence for later phases will be added as each one is verified.*
 
