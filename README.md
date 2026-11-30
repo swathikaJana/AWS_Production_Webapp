@@ -59,7 +59,7 @@ The target architecture will use a custom VPC distributed across two Availabilit
 | 2 | First EC2 Deployment | ✅ Completed|
 | 3 | Custom VPC + Public/Private Subnets | ✅ Completed |
 | 4 | Internet Gateway, NAT Gateway + Route Tables | ✅ Completed |
-| 5 | Security Groups | ⏳ Planned |
+| 5 | Security Groups | 🚧 Configured (traffic test in Phase 7) |
 | 6 | S3 Static Website Hosting | ⏳ Planned |
 | 7 | ALB + Auto Scaling across Two AZs | ⏳ Planned |
 | 8 | Failure Simulation + Recovery Testing | ⏳ Planned |
