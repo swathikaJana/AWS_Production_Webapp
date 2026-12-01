@@ -286,8 +286,6 @@ Live endpoint (temporary, removed after the project): http://swathi-production-w
 |---|---|
 | ![Targets healthy](screenshots/phase7-target-group-healthy.png) | ![ALB browser](screenshots/phase7-alb-browser.png) |
 
-**Requests alternating between instances in both AZs**
-![Instance IDs](screenshots/phase7-instance-ids.png)
 
 | Resource | Name | Configuration |
 |---|---|---|
