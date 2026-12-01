@@ -267,8 +267,22 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 Live endpoint (temporary, removed after the project): http://swathi-production-webapp-site-2205.s3-website-us-east-1.amazonaws.com
 
 ### Phase 7: ALB + Auto Scaling across Two AZs ✅
+**Build**
 
-| Target group (2 healthy, one per AZ) | Page served through the ALB |
+| Launch template | ALB (both public subnets) |
+|---|---|
+| ![Launch template](screenshots/phase7-launch-template.png) | ![ALB details](screenshots/phase7-alb-details.png) |
+
+| NAT Gateway (public subnet) | Private route table |
+|---|---|
+| ![NAT Gateway](screenshots/phase7-new-nat-gateway.png) | ![Private RT](screenshots/phase7-private-rt-routes.png) |
+
+**Auto Scaling group: one instance per AZ**
+![ASG instances](screenshots/phase7-asg-instances.png)
+
+**Verification**
+
+| Targets healthy | Page served through the ALB |
 |---|---|
 | ![Targets healthy](screenshots/phase7-target-group-healthy.png) | ![ALB browser](screenshots/phase7-alb-browser.png) |
 
@@ -287,13 +301,14 @@ Live endpoint (temporary, removed after the project): http://swathi-production-w
 - **Verification:** the ALB DNS name loads the profile page, both targets show healthy, and repeated requests return different instance IDs in `us-east-1a` and `us-east-1b`
 
 **Incident during the build**
+
+![NAT in the wrong subnet](screenshots/phase7-nat-gateway.png)
+
 - **Symptom:** the ALB returned 502 and every target was unhealthy
 - **Diagnosis:** the instances' cloud-init logs showed `dnf` and SSM timeouts on outbound connections. The private route table was correct, which pointed at the NAT Gateway itself.
-- **Root cause:** the NAT Gateway had been created in a private subnet. A NAT must sit in a public subnet so it can reach the internet through the Internet Gateway.
+- **Root cause:** the NAT Gateway had been created in a private subnet (shown above). A NAT must sit in a public subnet so it can reach the internet through the Internet Gateway.
 - **Fix:** recreated the NAT Gateway in a public subnet, repointed the private route table, and replaced the instances
 - **Lesson:** user data runs only at first boot, so instances that fail setup must be replaced, not just reconfigured
-
-*Evidence for later phases will be added as each one is verified.*
 
 ### Phase 8: Failure Simulation + Recovery Testing ✅
 
