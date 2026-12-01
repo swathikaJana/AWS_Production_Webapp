@@ -4,7 +4,7 @@ A hands-on AWS cloud engineering project focused on deploying, securing, and sca
 
 This project uses my personal profile website as the application and progressively builds a production-style AWS infrastructure, covering compute, networking, storage, load balancing, auto scaling, and high availability.
 
-> **Project status:** In Progress 🚧 . ** 6 of 8 phases completed**
+> **Project status:** In Progress 🚧 . ** 8 of 8 phases completed**
 
 ## 🎯 Project Objectives
 
@@ -61,8 +61,8 @@ The target architecture will use a custom VPC distributed across two Availabilit
 | 4 | Internet Gateway, NAT Gateway + Route Tables | ✅ Completed |
 | 5 | Security Groups | 🚧 Configured (traffic test in Phase 7) |
 | 6 | S3 Static Website Hosting |  ✅ Completed |
-| 7 | ALB + Auto Scaling across Two AZs | ⏳ Planned |
-| 8 | Failure Simulation + Recovery Testing | ⏳ Planned |
+| 7 | ALB + Auto Scaling across Two AZs | ✅ Completed |
+| 8 | Failure Simulation + Recovery Testing | ✅ Completed |
 
 ## 🧪 Testing and Validation
 
@@ -234,8 +234,8 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 
 - Chained the app security group to the ALB security group so instances accept traffic only from the load balancer
 - No SSH rule on any group; instances are managed through Session Manager
-- **Still to verify (Phase 7):** ALB reaches healthy targets, and direct access to an instance is blocked
-
+- **Verification (Phase 7):** the ALB reached both private instances through the ALB-to-app security group chain, and the instances have no public IP, so they cannot be reached directly from the internet
+- 
 ### Phase 6: S3 Static Website Hosting ✅
 
 **Website loading from the S3 endpoint**
@@ -265,8 +265,57 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - **Design note:** S3 hosts static content cheaply with no servers to manage. The EC2 and Auto Scaling setup in the next phase is the better fit for dynamic content, so the two show different hosting patterns.
 
 Live endpoint (temporary, removed after the project): http://swathi-production-webapp-site-2205.s3-website-us-east-1.amazonaws.com
-  
+
+### Phase 7: ALB + Auto Scaling across Two AZs ✅
+
+| Target group (2 healthy, one per AZ) | Page served through the ALB |
+|---|---|
+| ![Targets healthy](screenshots/phase7-target-group-healthy.png) | ![ALB browser](screenshots/phase7-alb-browser.png) |
+
+**Requests alternating between instances in both AZs**
+![Instance IDs](screenshots/phase7-instance-ids.png)
+
+| Resource | Name | Configuration |
+|---|---|---|
+| Launch template | AWS-Production-Webapp-LT | Amazon Linux 2023, t3.micro, app security group, SSM instance profile, user data installs Apache and deploys the site |
+| Target group | AWS-Production-Webapp-TG | HTTP 80, health check on `/` |
+| Load balancer | AWS-Production-Webapp-ALB | Internet-facing, both public subnets, ALB security group |
+| Auto Scaling group | AWS-Production-Webapp-ASG | Both private subnets, min 2 / desired 2 / max 4, ELB health checks on |
+
+- Instances are disposable: the user data script builds each one identically at first boot
+- `/instance.html` shows the serving instance ID and AZ, which makes load balancing visible
+- **Verification:** the ALB DNS name loads the profile page, both targets show healthy, and repeated requests return different instance IDs in `us-east-1a` and `us-east-1b`
+
+**Incident during the build**
+- **Symptom:** the ALB returned 502 and every target was unhealthy
+- **Diagnosis:** the instances' cloud-init logs showed `dnf` and SSM timeouts on outbound connections. The private route table was correct, which pointed at the NAT Gateway itself.
+- **Root cause:** the NAT Gateway had been created in a private subnet. A NAT must sit in a public subnet so it can reach the internet through the Internet Gateway.
+- **Fix:** recreated the NAT Gateway in a public subnet, repointed the private route table, and replaced the instances
+- **Lesson:** user data runs only at first boot, so instances that fail setup must be replaced, not just reconfigured
+
 *Evidence for later phases will be added as each one is verified.*
+
+### Phase 8: Failure Simulation + Recovery Testing ✅
+
+| Test 1: loop during termination | Test 1: Auto Scaling activity |
+|---|---|
+| ![Loop](screenshots/phase8-test1-loop.png) | ![Activity](screenshots/phase8-test1-asg-activity.png) |
+
+| Test 2: ELB health check failure |
+|---|
+| ![Test 2 activity](screenshots/phase8-test2-asg-activity.png) |
+
+| Test | Action | Result |
+|---|---|---|
+| 1. Instance termination | Terminated the `us-east-1a` instance while polling the ALB every second | Four requests returned 502 over a few seconds, then every request was served by the `us-east-1b` instance. The ASG detected the termination and requested a replacement 2 seconds later. |
+| 2. Unhealthy target | Stopped Apache on the `us-east-1b` instance (it kept running) | The ALB stopped routing to it. The ASG took it out of service after an **ELB system health check failure** and requested a replacement 2 seconds later. |
+| 3. Instance stop in the other AZ | Stopped the `us-east-1b` instance | The ASG detected the stopped instance through its EC2 health check, took it out of service and launched a replacement |
+
+- Tests 1 and 3 failed the instances at the EC2 level, so the ASG's normal health check caught them. Test 2 left the instance running, so only the **ELB health check** enabled on the ASG could detect it. Without that setting, the ASG would have left the instance in place.
+- With one instance per AZ, losing either instance left the other AZ serving traffic
+- Connection draining kept the old targets in "terminating" for about 5 minutes (the 300-second deregistration delay) without affecting users
+- Replacement instances took about **X minutes** to become healthy (**fill in** from your timings)
+- **Finding:** failover is fast but not instantaneous, because requests that reach a dead target return 502 until it is deregistered. Shorter health-check intervals would shrink that window.
 
 ## 💡 Key Learning Outcomes
 
