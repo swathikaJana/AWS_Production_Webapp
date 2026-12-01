@@ -221,7 +221,7 @@ sudo cp AWS_Production_Webapp/application/* /var/www/html/
 - **Verification:** launched a test instance in a private subnet with no public IP and connected through Session Manager. `curl https://checkip.amazonaws.com` returned the NAT Gateway's Elastic IP, confirming outbound traffic leaves through the NAT while the instance stays unreachable from the internet.
 - **Cleanup:** terminated the test instance, deleted the NAT Gateway and released the Elastic IP to avoid ongoing charges. The NAT will be recreated in Phase 7.
 
-### Phase 5: Security Groups 🚧
+### Phase 5: Security Groups ✅
 
 | ALB security group | App security group |
 |---|---|
@@ -312,9 +312,9 @@ Live endpoint (temporary, removed after the project): http://swathi-production-w
 
 ### Phase 8: Failure Simulation + Recovery Testing ✅
 
-| Test 1: loop during termination | Test 1: Auto Scaling activity |
-|---|---|
-| ![Loop](screenshots/phase8-test1-loop.png) | ![Activity](screenshots/phase8-test1-asg-activity.png) |
+| Test 1: loop during termination | 
+|---|
+| ![Loop](screenshots/phase8-test1-loop.png) | 
 
 | Test 2: ELB health check failure |
 |---|
